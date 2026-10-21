@@ -743,6 +743,8 @@ if(typeof module!=="undefined") module.exports=I693;
         var ci=document.getElementById("f_"+ck); if(ci) ci.value=st[ck]||"";
       } }
     if(/^v\d+c$/.test(k)) markManual(k);
+    if(k==="igraRes" && mode!=="patient"){ applyTbPositive(st.igraRes==="Positive"); sync();
+      if(st.igraRes==="Positive"){ var d=document.getElementById("f_cxrT"); d=d&&d.closest("details"); if(d) d.open=true; } }
     if(k.slice(-2)==="On"||/^(intOn|prepOn|refOn)$/.test(k)) document.querySelectorAll('[data-show="'+k+'"]').forEach(function(d){ d.hidden=!st[k]; });
   }
 
@@ -865,6 +867,25 @@ if(typeof module!=="undefined") module.exports=I693;
   /* Lab tests by age (clinic protocol). Filled when the age calls for the test, cleared again
      if a corrected DOB means it no longer applies. Anything the provider changes is left alone. */
   var C_DEFAULT={ v12c:"NA" };   /* COVID-19 complete series */
+  /* QuantiFERON positive: clinic protocol for latent TB (Class B2) */
+  function tbPositiveSet(){ return {
+    overall:"Class B conditions (Part 8, items 1\u20134)",
+    cxrNeed:"Required due to initial screening test results",
+    cxrT:isoDay(-1), cxrR:isoDay(-1), cxrRes:"Normal",
+    spDec:"No, not indicated",
+    tbClass:"Class B2 TB, latent TB infection",
+    tbRem:"Treatment not indicated" }; }
+  function applyTbPositive(pos){
+    st.__manual=st.__manual||{};
+    if(pos){
+      if(st.__tbpos) return;   /* input and change both fire for a radio */
+      var P=tbPositiveSet(); st.__tbpos={ set:P, prev:{} };
+      Object.keys(P).forEach(function(k){ st.__tbpos.prev[k]={ v:st[k], m:!!st.__manual[k] }; st[k]=P[k]; st.__manual[k]=true; });
+    } else if(st.__tbpos){
+      var t=st.__tbpos; Object.keys(t.set).forEach(function(k){ if(st[k]===t.set[k]){ st[k]=t.prev[k].v; if(!t.prev[k].m) delete st.__manual[k]; } });
+      delete st.__tbpos;
+    }
+  }
   function isoDay(add,from){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(from||""); var d=m? new Date(+m[1],+m[2]-1,+m[3]) : new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+(add||0));
     return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2); }
   /* "@exam" = exam date (today by default), "@next" = the day after */
