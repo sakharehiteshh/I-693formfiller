@@ -154,6 +154,25 @@ footer{font-size:12.5px;color:var(--muted);padding-bottom:20px}
 @media (max-width:360px){ .brand span{display:none} .modes button{padding:6px 10px;font-size:12.5px} }
 input[type=password]{width:100%;font:16px var(--body);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
 input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
+.vx-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px 14px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.vx-row:first-of-type{border-top:0}
+.vx-name{font-family:var(--display);font-weight:600;font-size:15px;padding-top:6px}
+.vx-name .opts{margin-top:6px;gap:4px}.vx-name .chip{padding:3px 8px;font-size:12px}
+.vx-dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.vx-extra{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:6px;font-size:12.5px;color:var(--muted)}
+.vx-extra input[type=text]{width:130px}
+input.vxd{font-family:var(--mono);font-size:14px;letter-spacing:.02em;text-align:center;min-height:38px;padding:6px}
+input.vxd.bad{border-color:var(--bad)}
+.vx-paste{display:flex;flex-direction:column;gap:8px;background:var(--accent-soft);border-radius:10px;padding:12px 14px}
+.vx-paste textarea{min-height:64px;font-family:var(--mono);font-size:12.5px}
+@media (max-width:640px){ .vx-row{grid-template-columns:1fr} .vx-dates{grid-template-columns:repeat(2,minmax(0,1fr))} input.vxd{font-size:16px} }
+.rec-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
+.rec-list:empty{display:none}
+.rec{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft);min-width:0}
+.rec img{display:block;width:100%;height:110px;object-fit:cover}
+.rec .pdf{height:110px;display:flex;align-items:center;justify-content:center;font:600 13px var(--mono);color:var(--accent)}
+.rec .cap{font-size:11.5px;color:var(--muted);padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec button{position:absolute;top:5px;right:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(15,26,58,.75);color:#fff;font-size:15px;line-height:26px;cursor:pointer;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <style>body{margin:0}</style>
@@ -165,6 +184,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
     <button type="button" id="m-patient" aria-pressed="true">Applicant</button>
     <button type="button" id="m-clinic" aria-pressed="false">Civil surgeon</button>
     <button type="button" id="m-edit" aria-pressed="false">Edit</button>
+    <button type="button" id="m-vax" aria-pressed="false">Vaccines</button>
   </div>
 </div></header>
 
@@ -194,6 +214,20 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
     <button type="submit" class="btn primary" style="align-self:flex-start">Unlock</button>
     <button type="button" class="btn link" id="pw-back" style="align-self:flex-start">Back to the applicant form</button>
   </form>
+
+  <!-- VACCINES (Dr. G quick entry) -->
+  <div id="intro-vax" hidden style="display:flex;flex-direction:column;gap:16px">
+    <div>
+      <h1>Vaccine dates</h1>
+      <p class="lede">Type the dates from the patient's vaccine records. Tap <b>Email to MA</b> and staff receive a clean list plus a paste code. The MA pastes it into Part 10 of the I-693 in one step, so nothing has to be retyped.</p>
+    </div>
+    <section class="part" id="vx-form"></section>
+    <section class="part">
+      <header><span class="eyebrow">Preview</span><h2>What the MA receives</h2></header>
+      <textarea id="vx-out" readonly style="min-height:220px;font-family:var(--mono);font-size:13px"></textarea>
+    </section>
+    <div style="display:flex;justify-content:flex-end"><button type="button" class="btn link" id="lockbtn-v" style="color:var(--muted)">Lock and clear</button></div>
+  </div>
 
   <!-- EDIT INTRO -->
   <div id="intro-edit" hidden style="display:flex;flex-direction:column;gap:16px">
@@ -234,6 +268,19 @@ input[type=date]{-webkit-appearance:none;appearance:none;min-width:0}
   </div>
 
   <div id="parts" style="display:flex;flex-direction:column;gap:22px"></div>
+
+  <section class="part" id="recs" hidden>
+    <header><span class="eyebrow">Attachments</span><h2>Vaccine records</h2><span class="who">For staff · optional</span></header>
+    <p style="margin:0 0 12px;color:var(--muted);font-size:14px;max-width:62ch">Take a photo of each page of the applicant's vaccine records, or choose files. They're emailed with the form so the MA can enter the dates. They are not added to the I-693.</p>
+    <div class="opts" style="gap:10px">
+      <label class="btn" for="rec-cam"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label>
+      <input type="file" id="rec-cam" accept="image/*" capture="environment" hidden>
+      <label class="btn" for="rec-file"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>Choose files</label>
+      <input type="file" id="rec-file" accept="image/*,application/pdf" multiple hidden>
+    </div>
+    <div id="rec-list" class="rec-list"></div>
+    <div id="rec-msg" class="hint" style="font-size:13px;color:var(--muted);margin-top:8px"></div>
+  </section>
 
   <footer><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:6px;color:var(--ink)"><b style="font-family:var(--display);font-weight:600;color:var(--accent)">Incredible Heart</b><span>1034 S Brentwood Blvd, Saint Louis, MO 63117</span><span>(314) 557-2620</span><a href="https://www.incredibleheart.care" target="_blank" rel="noopener" style="color:var(--accent)">incredibleheart.care</a></div>Fills the official USCIS Form I-693 (edition 01/20/25, expires 09/30/2027). Signatures are left blank for wet signing. Part 9 is left for the referral physician.</footer>
 </main>
@@ -647,6 +694,7 @@ if(typeof module!=="undefined") module.exports=I693;
     var w=el("div",{class:"sp6",style:"grid-column:1/-1;display:flex;flex-direction:column;gap:10px"});
     w.appendChild(el("p",{style:"margin:0;font-size:13px;color:var(--muted)"},"Dates received come from the applicant's written record. <b>Complete series</b>: X if complete, the lab date followed by (I) if immune, e.g. <i>03/15/2024 (I)</i>, or VH for varicella history. Waivers are blanket waivers to request from USCIS; <i>See below table</i> (flu and COVID-19 only) matches the column of that name on the form."));
     if(mode==="clinic") w.appendChild(el("div",{class:"note",id:"vax-age",style:"font-size:13.5px"}));
+    if(mode==="clinic"||mode==="edit") w.appendChild(el("div",{class:"vx-paste"},'<b style="font-size:14px">Paste vaccine dates from Dr. G\u2019s email</b><span style="font-size:12.5px;color:var(--muted)">Copy the whole email (or just the I693VAX line) and paste it here. Part 10 fills in automatically.</span><textarea id="vx-paste" placeholder="Paste here"></textarea><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" id="vx-fill">Fill Part 10</button><span id="vx-msg" style="font-size:13px"></span></div>'));
     var list=el("div",{class:"vlist"});
     I693.VAX.forEach(function(v,i){ var b="v"+i;
       function inp(k,lab,type){ return '<div class="f"><label for="f_'+k+'">'+lab+'</label><input type="'+(type||"text")+'" id="f_'+k+'" data-k="'+k+'"'+(type?"":' class="cs-in" placeholder="X, 03/15/2024 (I), VH"')+'></div>'; }
@@ -689,6 +737,7 @@ if(typeof module!=="undefined") module.exports=I693;
   }
   function render(){
     var host=$("#parts"); host.innerHTML="";
+    if(mode==="vax") return;
     var clinicPatientWrap=null;
     S.forEach(function(sec){
       if(mode==="patient" && sec.who!=="patient") return;
@@ -755,7 +804,7 @@ if(typeof module!=="undefined") module.exports=I693;
   function unlocked(){ return isUnlocked; }
   function bumpIdle(){ if(!isUnlocked) return; clearTimeout(idleT); idleT=setTimeout(function(){ relock("Locked after 10 minutes without activity."); },IDLE_MS); }
   ["pointerdown","keydown","input","scroll"].forEach(function(t){ document.addEventListener(t,bumpIdle,{passive:true,capture:true}); });
-  function wipe(){ st={}; srcBytes=null; srcName=""; document.querySelectorAll("#parts input,#parts textarea,#parts select").forEach(function(i){ if(i.type==="checkbox"||i.type==="radio") i.checked=false; else i.value=""; }); }
+  function wipe(){ if(typeof clearRecs==="function") clearRecs(); st={}; srcBytes=null; srcName=""; document.querySelectorAll("#parts input,#parts textarea,#parts select").forEach(function(i){ if(i.type==="checkbox"||i.type==="radio") i.checked=false; else i.value=""; }); }
   function relock(msg){ isUnlocked=false; clearTimeout(idleT); wipe(); showLock(); if(msg){ var e=$("#pw-err"); e.textContent=msg; e.hidden=false; e.style.color="var(--muted)"; } }
   /* Clear anything older versions of this page left on the device */
   try{ localStorage.removeItem("i693-draft"); }catch(_){}
@@ -770,23 +819,24 @@ if(typeof module!=="undefined") module.exports=I693;
   $("#lockbtn").onclick=function(){ relock("Locked. Patient data was cleared from this screen."); };
   $("#pw-back").onclick=function(){ if(location.hash) history.replaceState(null,"",location.pathname+location.search); setMode("patient"); };
   var pendingMode="clinic";
-  function showLock(want){ if(want) pendingMode=want; mode="locked"; $("#m-patient").setAttribute("aria-pressed","false"); $("#m-clinic").setAttribute("aria-pressed",pendingMode==="clinic"); $("#m-edit").setAttribute("aria-pressed",pendingMode==="edit");
-    $("#intro-patient").hidden=true; $("#intro-clinic").hidden=true; $("#intro-edit").hidden=true; $("#parts").innerHTML=""; $("#parts").hidden=true; $("#lock").hidden=false;
-    document.querySelector(".bar").hidden=true; st={}; setTimeout(function(){ $("#pw").focus(); },50); }
+  function showLock(want){ if(want) pendingMode=want; mode="locked"; $("#m-patient").setAttribute("aria-pressed","false"); $("#m-clinic").setAttribute("aria-pressed",pendingMode==="clinic"); $("#m-edit").setAttribute("aria-pressed",pendingMode==="edit"); $("#m-vax").setAttribute("aria-pressed",pendingMode==="vax");
+    $("#intro-patient").hidden=true; $("#intro-clinic").hidden=true; $("#intro-edit").hidden=true; $("#intro-vax").hidden=true; var vf=document.getElementById("vx-form"); if(vf) vf.innerHTML=""; var vo=document.getElementById("vx-out"); if(vo) vo.value=""; $("#parts").innerHTML=""; $("#parts").hidden=true; $("#lock").hidden=false;
+    document.querySelector(".bar").hidden=true; st={}; clearRecs(); recShow("locked"); setTimeout(function(){ $("#pw").focus(); },50); }
 
   /* ---------- modes ---------- */
   function setMode(m){
-    if((m==="clinic"||m==="edit") && !unlocked()) return showLock(m);
-    $("#lock").hidden=true; $("#parts").hidden=false; document.querySelector(".bar").hidden=false; mode=m;
-    $("#m-patient").setAttribute("aria-pressed",m==="patient"); $("#m-clinic").setAttribute("aria-pressed",m==="clinic"); $("#m-edit").setAttribute("aria-pressed",m==="edit");
-    $("#intro-patient").hidden=m!=="patient"; $("#intro-clinic").hidden=m!=="clinic"; $("#intro-edit").hidden=m!=="edit";
+    if((m==="clinic"||m==="edit"||m==="vax") && !unlocked()) return showLock(m);
+    $("#lock").hidden=true; $("#parts").hidden=false; document.querySelector(".bar").hidden=false; if(mode!==m) clearRecs(); mode=m; recShow(m);
+    $("#m-patient").setAttribute("aria-pressed",m==="patient"); $("#m-clinic").setAttribute("aria-pressed",m==="clinic"); $("#m-edit").setAttribute("aria-pressed",m==="edit"); $("#m-vax").setAttribute("aria-pressed",m==="vax");
+    $("#intro-patient").hidden=m!=="patient"; $("#intro-clinic").hidden=m!=="clinic"; $("#intro-edit").hidden=m!=="edit"; $("#intro-vax").hidden=m!=="vax";
     setButtons(m);
     if(m==="patient"){ isUnlocked=false; clearTimeout(idleT); wipe(); }
     else if(m==="edit"){ srcBytes=null; srcName=""; st={}; origSnap=null; $("#loaded-e").hidden=true; $("#drop-e").hidden=false; }
+    else if(m==="vax"){ srcBytes=null; srcName=""; st={}; buildVaxForm(); }
     else { srcBytes=null; srcName=""; st={}; I693.load(tplBytes()).then(function(s){ st=defaults(s); render(); }); $("#loaded").hidden=true; $("#drop").hidden=false; }
-    status(m==="patient"?"Required fields are marked *": m==="edit"? "Open the I-693 PDF you want to edit" : "Open the applicant's PDF, or start blank");
+    status(m==="patient"?"Required fields are marked *": m==="edit"? "Open the I-693 PDF you want to edit" : m==="vax"? "Enter the patient's name, then the dates" : "Open the applicant's PDF, or start blank");
     render(); }
-  $("#m-patient").onclick=function(){ setMode("patient"); }; $("#m-clinic").onclick=function(){ setMode("clinic"); }; $("#m-edit").onclick=function(){ setMode("edit"); };
+  $("#m-patient").onclick=function(){ setMode("patient"); }; $("#m-clinic").onclick=function(){ setMode("clinic"); }; $("#m-edit").onclick=function(){ setMode("edit"); }; $("#m-vax").onclick=function(){ setMode("vax"); };
 
   /* ---------- clinic: open PDF ---------- */
   var drop=$("#drop");
@@ -939,16 +989,65 @@ if(typeof module!=="undefined") module.exports=I693;
   }
   function slug(s){ return clean2(s).replace(/[^A-Za-z0-9]+/g,"_").replace(/^_|_$/g,""); }
   function clean2(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,""); }
+  /* ---------- vaccine record photos (sent with the email, never added to the I-693) ---------- */
+  var recFiles=[], REC_MAX=10, REC_MAX_BYTES=8*1024*1024, REC_TOTAL=20*1024*1024;
+  function recMsg(t,bad){ var m=$("#rec-msg"); if(m){ m.textContent=t||""; m.style.color=bad?"var(--bad)":"var(--muted)"; } }
+  function recTotal(){ return recFiles.reduce(function(a,f){ return a+f.size; },0); }
+  function renderRecs(){
+    var L=$("#rec-list"); if(!L) return; L.innerHTML="";
+    recFiles.forEach(function(f,i){
+      var d=el("div",{class:"rec"});
+      d.innerHTML=(f.type==="application/pdf"? '<div class="pdf">PDF</div>' : '<img alt="Vaccine record '+(i+1)+'" src="'+f.url+'">')+'<div class="cap">'+(i+1)+'. '+esc(f.label)+' \u00B7 '+Math.max(1,Math.round(f.size/1024))+' KB</div>';
+      var x=el("button",{type:"button","aria-label":"Remove "+f.label},"\u00D7"); x.onclick=function(){ try{ URL.revokeObjectURL(f.url); }catch(_){ } recFiles.splice(i,1); renderRecs(); };
+      d.appendChild(x); L.appendChild(d);
+    });
+    recMsg(recFiles.length? recFiles.length+" file"+(recFiles.length>1?"s":"")+" will be emailed with the form ("+(recTotal()/1048576).toFixed(1)+" MB)." : "");
+  }
+  function clearRecs(){ recFiles.forEach(function(f){ try{ URL.revokeObjectURL(f.url); }catch(_){ } }); recFiles=[]; renderRecs(); }
+  function shrinkImage(file){ /* phone photos are large: resize to 2000px on the long side, JPEG */
+    return new Promise(function(resolve){
+      var url=URL.createObjectURL(file), im=new Image();
+      im.onload=function(){ var k=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)), c=document.createElement("canvas");
+        c.width=Math.round(im.naturalWidth*k); c.height=Math.round(im.naturalHeight*k);
+        var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height);
+        c.toBlob(function(b){ URL.revokeObjectURL(url); resolve(b||file); },"image/jpeg",0.82); };
+      im.onerror=function(){ URL.revokeObjectURL(url); resolve(file); };   /* e.g. HEIC on a desktop browser: send as is */
+      im.src=url; });
+  }
+  async function addRecs(list){
+    var err="", say=recMsg; recMsg=function(t,bad){ if(bad) err=t; };
+    try{ for(var i=0;i<list.length;i++){
+      var f=list[i];
+      if(recFiles.length>=REC_MAX){ recMsg("Up to "+REC_MAX+" files per email.",true); break; }
+      var isPdf=f.type==="application/pdf"||/\.pdf$/i.test(f.name), isImg=/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name);
+      if(!isPdf && !isImg){ recMsg(f.name+" isn't a photo or PDF.",true); continue; }
+      var blob=isPdf? f : await shrinkImage(f);
+      if(blob.size>REC_MAX_BYTES){ recMsg(f.name+" is too large (over 8 MB).",true); continue; }
+      if(recTotal()+blob.size>REC_TOTAL){ recMsg("That would make the email too large. Remove a file or use fewer pages.",true); break; }
+      recFiles.push({ blob:blob, size:blob.size, type:isPdf?"application/pdf":(blob.type||"image/jpeg"), label:(f.name||"Photo").replace(/\.[^.]+$/,"").slice(0,40)||"Photo", url:URL.createObjectURL(blob) });
+    } } finally { recMsg=say; }
+    renderRecs(); if(err) recMsg(err+(recFiles.length? " The other files were added.":""),true);
+  }
+  ["rec-cam","rec-file"].forEach(function(id){ var inp=document.getElementById(id); if(inp) inp.onchange=function(){ var fl=Array.prototype.slice.call(this.files||[]); this.value=""; addRecs(fl); }; });
+  async function recPayload(){
+    var who=(slug(st.fam)||"Applicant")+"_"+(slug(st.giv)||""), out=[];
+    for(var i=0;i<recFiles.length;i++){ var f=recFiles[i], buf=new Uint8Array(await f.blob.arrayBuffer());
+      out.push({ name:("Vaccine_record_"+who+"_"+(i+1)).replace("__","_"), type:f.type, data:b64(buf) }); }
+    return out;
+  }
+  function recShow(m){ var r=$("#recs"); if(r) r.hidden=!(m==="patient"||m==="clinic"||m==="edit"); }
+
   /* ---------- email to staff ----------
      SEND_URL = the Google Apps Script web app URL (see send-to-staff.gs).
      The recipient is fixed inside that script, so this page can't send anywhere else. */
-  var SEND_URL = "https://script.google.com/macros/s/AKfycbzNlpyx6fkl41vNhgqnERDs3SIX5skmNE4As1KX8Wv5Bxy6oBNOD_YlciuikrU5WCo5/exec";
+  var SEND_URL = "https://script.google.com/macros/s/AKfycby1oUVEzHzEdcSMDlX8ml7A2aCGqpeSnq4EezyhLLh5XpoLtWTxexNusybIGx3B3whr/exec";
   var CLINIC_EMAIL = "incredibleheartit@gmail.com";
   var ICO_DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   var ICO_MAIL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
   function setButtons(m){
     function L(lg,sm){ return '<span class="lg">'+lg+'</span><span class="sm">'+sm+'</span>'; }
     if(m==="patient"){ $("#save-ico").innerHTML=ICO_MAIL; $("#save-l").innerHTML=L("Email to clinic","Email clinic"); $("#b2-ico").innerHTML=ICO_DL; $("#b2-l").innerHTML=L("Download","Download"); }
+    else if(m==="vax"){ $("#save-ico").innerHTML=ICO_MAIL; $("#save-l").innerHTML=L("Email to MA","Email MA"); $("#b2-ico").innerHTML=ICO_DL; $("#b2-l").innerHTML=L("Copy text","Copy"); }
     else if(m==="edit"){ $("#save-ico").innerHTML=ICO_DL; $("#save-l").innerHTML=L("Save edited I-693","Save edits"); $("#b2-ico").innerHTML=ICO_MAIL; $("#b2-l").innerHTML=L("Email to staff","Email staff"); }
     else { $("#save-ico").innerHTML=ICO_DL; $("#save-l").innerHTML=L("Save completed I-693","Save I-693"); $("#b2-ico").innerHTML=ICO_MAIL; $("#b2-l").innerHTML=L("Email to staff","Email staff"); }
   }
@@ -994,13 +1093,18 @@ if(typeof module!=="undefined") module.exports=I693;
           ? "An applicant submitted Parts 1–5 of Form I-693 from the online form.\n\nName: "+who+(dob?"\nDate of birth: "+dob:"")+(st.ph?"\nPhone: "+st.ph:"")+(st.em?"\nEmail: "+st.em:"")+"\n\nThe filled PDF is attached. Open it in the clinic view of the I-693 page to complete the medical sections."
           : "The civil surgeon saved the I-693 for "+who+(dob?" (DOB "+dob+")":"")+".\n\nThe combined PDF is attached."),
         replyTo: (mode==="patient" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(st.em||""))? st.em : "",
-        pdf: b64(out)
+        pdf: b64(out),
+        attachments: await recPayload()
       };
+      if(recFiles.length) payload.body+="\n\nVaccine records attached: "+recFiles.length+" file"+(recFiles.length>1?"s":"")+" (photos or PDFs from check-in). Use them to enter the dates in Part 10.";
       var res=await fetch(SEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload),redirect:"follow"});
       var j=null; try{ j=await res.json(); }catch(_){}
       if(j && j.ok){
         var t=new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"});
+        if(recFiles.length) t+=" with "+recFiles.length+" vaccine record file"+(recFiles.length>1?"s":"");
         status(mode==="patient"? "Sent to Incredible Heart at "+t+". You can close this page. Bring your ID to the visit." : mode==="edit"? "Emailed the edited I-693 to staff at "+t+" ("+changes().length+" changes listed)." : "Emailed "+nm+" to staff at "+t+".","ok");
+      } else if(j && (j.error==="too_large"||j.error==="too_many_files"||j.error==="bad_file")){
+        status(j.error==="bad_file"? "One of the vaccine record files couldn't be sent. Use a photo (JPG/PNG) or PDF and try again." : "The vaccine record files are too large to email together. Remove some pages and try again.","err");
       } else if(j && j.error==="rate_limited"){
         status("Too many forms were sent in the last hour. Please try again later, or download the PDF and email it to "+CLINIC_EMAIL+".","err");
       } else throw new Error(j&&j.error||("HTTP "+res.status));
@@ -1015,13 +1119,145 @@ if(typeof module!=="undefined") module.exports=I693;
       "\n\nThe edited PDF ("+nm+") is attached and replaces the earlier version.";
   }
   function lock(on){ $("#save").disabled=on; $("#b2").disabled=on; }
-  $("#save").onclick=function(){ return mode==="patient"? doEmail() : doDownload(); };
-  $("#b2").onclick=function(){ return mode==="patient"? doDownload() : doEmail(); };
+  $("#save").onclick=function(){ return mode==="vax"? sendVax() : mode==="patient"? doEmail() : doDownload(); };
+  $("#b2").onclick=function(){ return mode==="vax"? copyVax() : mode==="patient"? doDownload() : doEmail(); };
+  $("#lockbtn-v").onclick=function(){ relock("Locked. Patient data was cleared from this screen."); };
+
+  /* ================= Vaccines tab: Dr. G types dates, MA pastes them ================= */
+  var VXF={};
+  function vxDate(raw){ /* accepts 6/1/05, 06-01-2005, 06012005, 060105 -> {iso, us} or null; "" -> "" */
+    var t=String(raw||"").trim(); if(!t) return "";
+    var m=/^(\d{1,2})[\/\-. ](\d{1,2})[\/\-. ](\d{2}|\d{4})$/.exec(t), mo,d,y;
+    if(m){ mo=+m[1]; d=+m[2]; y=m[3]; }
+    else if(/^\d{8}$/.test(t)){ mo=+t.slice(0,2); d=+t.slice(2,4); y=t.slice(4); }
+    else if(/^\d{6}$/.test(t)){ mo=+t.slice(0,2); d=+t.slice(2,4); y=t.slice(4); }
+    else return null;
+    if(String(y).length===2){ var yy=+y, cur=new Date().getFullYear()%100; y=(yy<=cur? 2000:1900)+yy; } else y=+y;
+    var dt=new Date(y,mo-1,d); if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d) return null;
+    if(dt>new Date()) return null;
+    var p2=function(n){ return ("0"+n).slice(-2); };
+    return { iso:y+"-"+p2(mo)+"-"+p2(d), us:p2(mo)+"/"+p2(d)+"/"+y };
+  }
+  function buildVaxForm(){
+    VXF={};
+    var f=$("#vx-form"), h='<header><span class="eyebrow">Patient</span><h2>Who these records belong to</h2></header>'+
+      '<div class="grid"><div class="f sp2"><label for="vx-fam"><span class="req">Family name</span></label><input type="text" id="vx-fam" autocomplete="off"></div>'+
+      '<div class="f sp2"><label for="vx-giv"><span class="req">Given name</span></label><input type="text" id="vx-giv" autocomplete="off"></div>'+
+      '<div class="f sp2"><label for="vx-dob">Date of birth</label><input type="text" class="vxd" id="vx-dob" inputmode="numeric" placeholder="MM/DD/YYYY" autocomplete="off"></div>'+
+      '<div class="f sp3"><label for="vx-by">Entered by</label><input type="text" id="vx-by" value="Dr. Kunal Gurav" autocomplete="off"></div>'+
+      '<div class="f sp3"><label for="vx-notes">Notes for the MA (not printed on the I-693)</label><input type="text" id="vx-notes" autocomplete="off"></div></div>'+
+      '<h3 style="margin:18px 0 0;padding-top:14px;border-top:1px dashed var(--line);font-size:14px">Dates received <span class="hint" style="font-weight:400;color:var(--muted)">· type 6/1/05 or 06012005, it becomes 06/01/2005</span></h3>';
+    I693.VAX.forEach(function(v,i){
+      h+='<div class="vx-row"><div class="vx-name">'+esc(v.n)+(v.spec?'<div class="opts">'+v.spec.map(function(sp){ return '<label class="chip"><input type="checkbox" data-vx="'+i+':s:'+sp[0]+'">'+sp[0]+'</label>'; }).join("")+'</div>':"")+'</div><div>'+
+        '<div class="vx-dates">'+[0,1,2,3].map(function(j){ return '<input type="text" class="vxd" data-vx="'+i+':d'+j+'" inputmode="numeric" placeholder="Dose '+(j+1)+'" aria-label="'+esc(v.n)+' dose '+(j+1)+'" autocomplete="off">'; }).join("")+'</div>'+
+        '<div class="vx-extra"><label>Given today by CS <input type="checkbox" data-vx="'+i+':gt"></label>'+
+        '<label>Immune (lab) date <input type="text" class="vxd" data-vx="'+i+':im" inputmode="numeric" placeholder="MM/DD/YYYY" autocomplete="off"></label>'+
+        (i===6? '<label>History of chickenpox (VH) <input type="checkbox" data-vx="'+i+':vh"></label>':'')+'</div></div></div>';
+    });
+    f.innerHTML=h; vxPreview();
+  }
+  function vxCollect(){
+    var o={ fam:($("#vx-fam")||{}).value||"", giv:($("#vx-giv")||{}).value||"", dob:vxDate(($("#vx-dob")||{}).value), by:($("#vx-by")||{}).value||"", notes:($("#vx-notes")||{}).value||"", rows:[], bad:0 };
+    if(o.dob===null){ o.bad++; o.dob=""; }
+    I693.VAX.forEach(function(v,i){
+      var r={ i:i, t:[], d:[], g:false, im:"", vh:false };
+      document.querySelectorAll('[data-vx^="'+i+':"]').forEach(function(el){
+        var k=el.getAttribute("data-vx").split(":");
+        if(k[1]==="s"){ if(el.checked) r.t.push(k[2]); }
+        else if(/^d\d$/.test(k[1])){ var x=vxDate(el.value); el.classList.toggle("bad",x===null); if(x===null) o.bad++; else if(x) r.d.push(x); }
+        else if(k[1]==="gt") r.g=el.checked;
+        else if(k[1]==="im"){ var y=vxDate(el.value); el.classList.toggle("bad",y===null); if(y===null) o.bad++; else if(y) r.im=y; }
+        else if(k[1]==="vh") r.vh=el.checked;
+      });
+      if(r.t.length||r.d.length||r.g||r.im||r.vh) o.rows.push(r);
+    });
+    return o;
+  }
+  function vxText(o){
+    var name=(o.giv+" "+o.fam).trim()||"(no name)", today=I693.iso2us(isoDay(0));
+    var L=["VACCINE DATES FOR I-693","Patient: "+name+(o.dob?"   DOB: "+o.dob.us:""),"Entered by: "+(o.by||"-")+" on "+today,""];
+    if(!o.rows.length) L.push("(no vaccines entered)");
+    o.rows.forEach(function(r){ var v=I693.VAX[r.i], parts=[];
+      if(r.d.length) parts.push(r.d.map(function(x){return x.us;}).join(", "));
+      if(r.g) parts.push("given by CS "+today);
+      if(r.im) parts.push("immune "+r.im.us+" (I)");
+      if(r.vh) parts.push("VH (varicella history)");
+      L.push(v.n+(r.t.length?" ["+r.t.join(", ")+"]":"")+": "+(parts.join("; ")||"type only"));
+    });
+    if(o.notes){ L.push(""); L.push("Notes: "+o.notes); }
+    var code={ n:[o.fam,o.giv], b:o.dob?o.dob.iso:"", r:o.rows.map(function(r){ return [r.i,r.t,r.d.map(function(x){return x.iso;}),r.g?isoDay(0):"",r.im?r.im.iso:"",r.vh?1:0]; }) };
+    var b64=btoa(unescape(encodeURIComponent(JSON.stringify(code))));
+    L.push(""); L.push("MA: paste this whole email into Part 10 > \u201cPaste vaccine dates\u201d in the I-693 app.");
+    L.push("I693VAX:"+b64+":END");
+    return L.join("\n");
+  }
+  function vxPreview(){ var o=vxCollect(), out=$("#vx-out"); if(out) out.value=vxText(o); return o; }
+  document.addEventListener("input",function(e){ if(mode==="vax" && e.target.closest && e.target.closest("#vx-form")) vxPreview(); });
+  document.addEventListener("change",function(e){ if(mode==="vax" && e.target.closest && e.target.closest("#vx-form")) vxPreview(); });
+  document.addEventListener("focusout",function(e){ var t=e.target; if(mode==="vax" && t.classList && t.classList.contains("vxd")){ var x=vxDate(t.value); if(x) t.value=x.us; t.classList.toggle("bad",x===null); vxPreview(); } });
+  async function vxPdf(text){
+    var PL=PDFLib, doc=await PL.PDFDocument.create(), font=await doc.embedFont(PL.StandardFonts.TimesRoman), bold=await doc.embedFont(PL.StandardFonts.TimesRomanBold);
+    var page=doc.addPage([612,792]), y=740;
+    text.split("\n").filter(function(l){ return l.indexOf("I693VAX:")!==0 && l.indexOf("MA: paste")!==0; }).forEach(function(l,i){
+      var f=i===0?bold:font, size=i===0?16:11.5, words=l.split(" "), line="";
+      words.forEach(function(w){ var t=line?line+" "+w:w; if(f.widthOfTextAtSize(t,size)>520){ page.drawText(line,{x:46,y:y,size:size,font:f}); y-=size+5; line=w; } else line=t; });
+      page.drawText(line,{x:46,y:y,size:size,font:f}); y-=size+(i===0?10:5);
+      if(y<60){ page=doc.addPage([612,792]); y=740; }
+    });
+    return await doc.save();
+  }
+  async function sendVax(){
+    if(busy) return; var o=vxPreview();
+    if(!o.fam.trim()||!o.giv.trim()){ status("Enter the patient\u2019s family and given name first.","err"); (o.fam.trim()?$("#vx-giv"):$("#vx-fam")).focus(); return; }
+    if(o.bad){ status("Fix the dates outlined in red (use MM/DD/YYYY, not in the future).","err"); var b=document.querySelector("#vx-form .bad"); if(b) b.focus(); return; }
+    if(!o.rows.length){ status("No vaccines entered yet.","err"); return; }
+    if(!/^https:\/\/script\.google\.com\//.test(SEND_URL)){ status("Email isn't set up on this page yet. Tap Copy text and send it another way.","err"); return; }
+    busy=true; lock(true); status("Sending to staff\u2026");
+    try{
+      var text=vxText(o), pdf=await vxPdf(text), who=(o.giv+" "+o.fam).trim();
+      var res=await fetch(SEND_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({kind:"vaccines",name:who,
+        filename:("Vaccine_Dates_"+slug(o.fam)+"_"+slug(o.giv)+".pdf").replace("__","_"),subject:"I-693 | "+who+" | Vaccine Dates",body:text,replyTo:"",pdf:b64(pdf)}),redirect:"follow"});
+      var j=null; try{ j=await res.json(); }catch(_){}
+      if(j&&j.ok) status("Sent "+o.rows.length+" vaccine"+(o.rows.length>1?"s":"")+" for "+who+" at "+new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})+".","ok");
+      else throw new Error(j&&j.error||("HTTP "+res.status));
+    }catch(e){ console.error(e); status("Couldn't send. Tap Copy text and paste it into an email to "+CLINIC_EMAIL+".","err"); }
+    busy=false; lock(false);
+  }
+  async function copyVax(){
+    var o=vxPreview(), out=$("#vx-out");
+    try{ await navigator.clipboard.writeText(out.value); status("Copied. Paste it into an email or message to the MA.","ok"); }
+    catch(_){ out.focus(); out.select(); status("Text selected. Press Ctrl+C (or \u2318C) to copy.","ok"); }
+  }
+  /* MA side: paste -> Part 10 */
+  function vxParse(txt){
+    var m=/I693VAX:([\s\S]*?):END/.exec(txt||""); if(!m) return null;
+    try{ return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g,""))))); }catch(e){ return null; }
+  }
+  document.addEventListener("click",function(e){
+    if(!e.target.closest || !e.target.closest("#vx-fill")) return;
+    var msg=$("#vx-msg"), data=vxParse(($("#vx-paste")||{}).value);
+    if(!data){ msg.style.color="var(--bad)"; msg.textContent="No vaccine code found. Paste the whole email from Dr. G, including the I693VAX line."; return; }
+    st.__auto=st.__auto||{}; st.__manual=st.__manual||{}; var n=0;
+    data.r.forEach(function(r){ var i=r[0], b="v"+i, ck=b+"c";
+      (r[1]||[]).forEach(function(t){ st[b+"s"+t]=true; });
+      (r[2]||[]).slice(0,4).forEach(function(d,j){ st[b+"d"+j]=d; });
+      if(r[3]) st[b+"g"]=r[3];
+      if(r[4]){ st[ck]=I693.iso2us(r[4])+" (I)"; st.__manual[ck]=true; delete st.__auto[ck]; }
+      else if(r[5]){ st[ck]="VH"; st.__manual[ck]=true; delete st.__auto[ck]; }
+      else if(((r[2]||[]).length||r[3]) && !st.__manual[ck]){ st[ck]="X"; st.__auto[ck]=true; }
+      n++; });
+    sync();
+    var name=((data.n&&data.n[1])||"")+" "+((data.n&&data.n[0])||""), same=(String(data.n&&data.n[0]||"").toLowerCase()===String(st.fam||"").toLowerCase());
+    var dobOk=!data.b || !st.dob || data.b===st.dob;
+    msg.style.color=(same&&dobOk)?"var(--accent)":"var(--warn)";
+    msg.textContent="Filled "+n+" vaccine"+(n===1?"":"s")+" from Dr. G\u2019s list for "+name.trim()+"."+((same&&dobOk)?"":" Check: the name or date of birth doesn\u2019t match this form.");
+  });
 
   /* Coming back with the browser's Back button restores a cached page: lock and clear it */
-  window.addEventListener("pageshow",function(e){ if(e.persisted){ isUnlocked=false; clearTimeout(idleT); wipe(); setMode(location.hash==="#clinic"?"clinic":location.hash==="#edit"?"edit":"patient"); } });
-  setMode(location.hash==="#clinic"?"clinic":location.hash==="#edit"?"edit":"patient");
-  window.addEventListener("hashchange",function(){ setMode(location.hash==="#clinic"?"clinic":location.hash==="#edit"?"edit":"patient"); });
+  function modeFromHash(){ var h=location.hash; return h==="#clinic"?"clinic": h==="#edit"?"edit": h==="#vaccines"?"vax":"patient"; }
+  window.addEventListener("pageshow",function(e){ if(e.persisted){ isUnlocked=false; clearTimeout(idleT); wipe(); setMode(modeFromHash()); } });
+  setMode(modeFromHash());
+  window.addEventListener("hashchange",function(){ setMode(modeFromHash()); });
 })();
 </script>
 </body>
