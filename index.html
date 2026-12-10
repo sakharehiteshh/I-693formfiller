@@ -536,8 +536,16 @@ var I693 = (function(){
     return "";
   }
   function resolveP(p,st){ return typeof p==="function"? p(st): p; }
+  /* The form's unit-number box holds only 6 characters and the Apt/Ste/Flr boxes say the type,
+     so "APT 529" becomes 529 with Apt ticked (an already-chosen type is kept). */
+  var UNIT_WORD={apt:"Apt",apartment:"Apt",ste:"Ste",suite:"Ste",flr:"Flr",floor:"Flr"};
+  function unitFix(st){ st=Object.assign({},st);
+    Object.keys(st).forEach(function(k){ if(!/Un$/.test(k)||typeof st[k]!=="string") return;
+      var m=/^\s*(apartment|apt|suite|ste|floor|flr|unit|room|rm|no|#)(?![a-z])\.?\s*[#:.-]?\s*/i.exec(st[k]); if(!m) return;
+      st[k]=st[k].slice(m[0].length).trim(); var ty=UNIT_WORD[m[1].toLowerCase()], tk=k.slice(0,-2)+"Ut"; if(ty&&!st[tk]) st[tk]=ty; });
+    return st; }
   function write(form,st,who){
-    var find=index(form);
+    var find=index(form); st=unitFix(st);
     specs(who).forEach(function(s){
       var on = !s.sec.toggle || st[s.sec.toggle];
       var v = on? st[s.k] : (s.t==="check"?false:"");
